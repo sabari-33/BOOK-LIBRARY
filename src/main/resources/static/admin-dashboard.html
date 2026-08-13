@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard - Book Library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-brand">
+    📚 Admin Dashboard
+  </div>
+  <div class="nav-links">
+    <a href="index.html">View Books</a>
+    <span id="adminName"></span>
+    <button onclick="logout()"
+            class="btn-logout">
+      Logout
+    </button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ADD BOOK SECTION -->
+  <div class="admin-card">
+    <h2>➕ Add New Book</h2>
+
+    <input type="text"
+           id="bookTitle"
+           placeholder="Book Title"
+           class="input-field">
+
+    <input type="text"
+           id="bookAuthor"
+           placeholder="Author Name"
+           class="input-field">
+
+    <textarea id="bookDescription"
+              placeholder="Book Description"
+              class="input-field"
+              rows="3">
+        </textarea>
+
+    <textarea id="bookContent"
+              placeholder="Book Content..."
+              class="input-field"
+              rows="8">
+        </textarea>
+
+    <button onclick="addBook()"
+            class="btn-primary">
+      Add Book
+    </button>
+
+    <div id="bookMsg"></div>
+  </div>
+
+  <!-- BOOKS LIST -->
+  <div class="admin-card">
+    <h2>📚 Manage Books</h2>
+    <div id="adminBookList"></div>
+  </div>
+
+</div>
+
+<script>
+  const API = "http://localhost:8080/api";
+
+  window.onload = function() {
+      const role = localStorage
+                   .getItem("role");
+      const username = localStorage
+                       .getItem("username");
+
+      // Protect admin page
+      if(role !== "ADMIN") {
+          alert("Access denied!");
+          window.location.href = "login.html";
+          return;
+      }
+
+      document.getElementById(
+          "adminName").innerText =
+          "Admin: " + username;
+      loadAdminBooks();
+  }
+
+  // Add new book
+  async function addBook() {
+      const title = document
+            .getElementById("bookTitle")
+            .value.trim();
+      const author = document
+            .getElementById("bookAuthor")
+            .value.trim();
+      const description = document
+            .getElementById("bookDescription")
+            .value.trim();
+      const content = document
+            .getElementById("bookContent")
+            .value.trim();
+
+      if(!title || !author || !content) {
+          document.getElementById(
+              "bookMsg").innerHTML =
+              '<p class="error-msg">'
+              + 'Fill title, author '
+              + 'and content!</p>';
+          return;
+      }
+
+      const token = localStorage
+                    .getItem("token");
+
+      const response = await fetch(
+          API + "/books", {
+          method: "POST",
+          headers: {
+              "Content-Type":
+                  "application/json",
+              "Authorization":
+                  "Bearer " + token
+          },
+          body: JSON.stringify({
+              title, author,
+              description, content
+          })
+      });
+
+      if(response.ok) {
+          document.getElementById(
+              "bookMsg").innerHTML =
+              '<p class="success-msg">'
+              + 'Book added successfully!</p>';
+
+          // Clear fields
+          document.getElementById(
+              "bookTitle").value = "";
+          document.getElementById(
+              "bookAuthor").value = "";
+          document.getElementById(
+              "bookDescription").value = "";
+          document.getElementById(
+              "bookContent").value = "";
+
+          loadAdminBooks();
+      }
+  }
+
+  // Load books for admin
+  async function loadAdminBooks() {
+      const token = localStorage
+                    .getItem("token");
+      const response = await fetch(
+          API + "/books", {
+          headers: {
+              "Authorization":
+                  "Bearer " + token
+          }
+      });
+
+      if(response.ok) {
+          const books =
+                await response.json();
+          const list =
+                document.getElementById(
+                    "adminBookList");
+
+          if(books.length === 0) {
+              list.innerHTML =
+                  '<p>No books yet!</p>';
+              return;
+          }
+
+          list.innerHTML = "";
+          books.forEach(book => {
+              list.innerHTML += `
+                  <div class="admin-book-item">
+                      <div>
+                          <strong>
+                              ${book.title}
+                          </strong>
+                          <span>
+                              by ${book.author}
+                          </span>
+                      </div>
+                      <button
+                          onclick="deleteBook(
+                              ${book.bookId})"
+                          class="btn-delete">
+                          Delete
+                      </button>
+                  </div>
+              `;
+          });
+      }
+  }
+
+  // Delete book
+  async function deleteBook(bookId) {
+      if(!confirm(
+          "Delete this book?")) return;
+
+      const token = localStorage
+                    .getItem("token");
+      const response = await fetch(
+          API + "/books/" + bookId, {
+          method: "DELETE",
+          headers: {
+              "Authorization":
+                  "Bearer " + token
+          }
+      });
+
+      if(response.ok) {
+          alert("Book deleted!");
+          loadAdminBooks();
+      }
+  }
+
+  function logout() {
+      localStorage.clear();
+      window.location.href = "login.html";
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Writings - Book Library</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-brand">
+        📚 My Writings
+    </div>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <button onclick="logout()"
+                class="btn-logout">
+            Logout
+        </button>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- POST WRITING -->
+    <div class="admin-card">
+        <h2>✍️ Post Your Writing</h2>
+
+        <input type="text"
+               id="writingTitle"
+               placeholder="Title of your writing"
+               class="input-field">
+
+        <textarea id="writingContent"
+                  placeholder="Write your story..."
+                  class="input-field"
+                  rows="10">
+        </textarea>
+
+        <button onclick="postWriting()"
+                class="btn-primary">
+            Publish Writing
+        </button>
+
+        <div id="writingMsg"></div>
+    </div>
+
+    <!-- MY WRITINGS LIST -->
+    <div class="admin-card">
+        <h2>📝 My Published Writings</h2>
+        <div id="myWritings"></div>
+    </div>
+
+</div>
+
+<script>
+    const API = "http://localhost:8080/api";
+
+    window.onload = function() {
+        if(!localStorage.getItem("token")) {
+            window.location.href = "login.html";
+            return;
+        }
+        loadMyWritings();
+    }
+
+    // Post new writing
+    async function postWriting() {
+        const title = document
+              .getElementById("writingTitle")
+              .value.trim();
+        const content = document
+              .getElementById("writingContent")
+              .value.trim();
+
+        if(!title || !content) {
+            document.getElementById(
+                "writingMsg").innerHTML =
+                '<p class="error-msg">'
+                + 'Fill title and content!</p>';
+            return;
+        }
+
+        const token = localStorage
+                      .getItem("token");
+        const userId = localStorage
+                       .getItem("userId");
+
+        const response = await fetch(
+            API + "/writings", {
+            method: "POST",
+            headers: {
+                "Content-Type":
+                    "application/json",
+                "Authorization":
+                    "Bearer " + token
+            },
+            body: JSON.stringify({
+                userId: parseInt(userId),
+                title: title,
+                content: content
+            })
+        });
+
+        if(response.ok) {
+            document.getElementById(
+                "writingMsg").innerHTML =
+                '<p class="success-msg">'
+                + 'Writing published!</p>';
+            document.getElementById(
+                "writingTitle").value = "";
+            document.getElementById(
+                "writingContent").value = "";
+            loadMyWritings();
+        }
+    }
+
+    // Load user writings
+    async function loadMyWritings() {
+        const token = localStorage
+                      .getItem("token");
+        const userId = localStorage
+                       .getItem("userId");
+
+        const response = await fetch(
+            API + "/writings/user/" + userId,{
+            headers: {
+                "Authorization":
+                    "Bearer " + token
+            }
+        });
+
+        if(response.ok) {
+            const writings =
+                  await response.json();
+            const list =
+                  document.getElementById(
+                      "myWritings");
+
+            if(writings.length === 0) {
+                list.innerHTML =
+                    '<p>No writings yet!'
+                    + ' Start writing!</p>';
+                return;
+            }
+
+            list.innerHTML = "";
+            writings.forEach(writing => {
+                list.innerHTML += `
+                    <div class="writing-card">
+                        <h3>${writing.title}</h3>
+                        <p>${writing.content
+                            .substring(0,200)}
+                            ...</p>
+                        <button
+                            onclick="deleteWriting(
+                                ${writing
+                                  .writingId})"
+                            class="btn-delete">
+                            Delete
+                        </button>
+                    </div>
+                `;
+            });
+        }
+    }
+
+    // Delete writing
+    async function deleteWriting(id) {
+        if(!confirm(
+            "Delete this writing?")) return;
+
+        const token = localStorage
+                      .getItem("token");
+        await fetch(
+            API + "/writings/" + id, {
+            method: "DELETE",
+            headers: {
+                "Authorization":
+                    "Bearer " + token
+            }
+        });
+        loadMyWritings();
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+</script>
+
+</body>
+</html>

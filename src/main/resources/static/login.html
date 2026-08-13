@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - Book Library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="auth-container">
+  <div class="auth-box">
+    <h2>📚 Book Library</h2>
+    <h3>Login to your account</h3>
+
+    <div id="errorMsg"
+         class="error-msg">
+    </div>
+
+    <input type="email"
+           id="email"
+           placeholder="Email address"
+           class="input-field">
+
+    <input type="password"
+           id="password"
+           placeholder="Password"
+           class="input-field">
+
+    <button onclick="login()"
+            class="btn-primary">
+      Login
+    </button>
+
+    <p class="auth-link">
+      Don't have an account?
+      <a href="register.html">
+        Register here
+      </a>
+    </p>
+  </div>
+</div>
+
+<script>
+  const API = "http://localhost:8080/api";
+
+  async function login() {
+      const email = document
+            .getElementById("email")
+            .value.trim();
+      const password = document
+            .getElementById("password")
+            .value.trim();
+
+      // Validation
+      if(!email || !password) {
+          showError(
+              "Please fill all fields!");
+          return;
+      }
+
+      try {
+          const response = await fetch(
+              API + "/auth/login", {
+              method: "POST",
+              headers: {
+                  "Content-Type":
+                      "application/json"
+              },
+              body: JSON.stringify({
+                  email: email,
+                  password: password
+              })
+          });
+
+              if(response.ok) {
+          const data =
+                await response.json();
+
+          // Save token and user info
+          localStorage.setItem(
+              "token", data.token);
+          localStorage.setItem(
+              "role", data.role);
+          localStorage.setItem(
+              "username", data.username);
+          localStorage.setItem(
+              "userId", data.userId);  // ← NEW!
+
+          // Redirect based on role
+          if(data.role === "ADMIN") {
+              window.location.href =
+                  "admin-dashboard.html";
+          } else {
+              window.location.href =
+                  "index.html";
+          }
+      } else {
+              showError(
+                  "Invalid email or password!");
+          }
+      } catch(error) {
+          showError("Server error! Try again!");
+      }
+  }
+
+  function showError(message) {
+      const errorDiv =
+            document.getElementById(
+                "errorMsg");
+      errorDiv.innerText = message;
+      errorDiv.style.display = "block";
+  }
+
+  // Allow Enter key to login
+  document.addEventListener(
+      "keypress", function(e) {
+      if(e.key === "Enter") login();
+  });
+</script>
+
+</body>
+</html>

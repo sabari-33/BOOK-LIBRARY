@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register - Book Library</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="auth-container">
+    <div class="auth-box">
+        <h2>📚 Book Library</h2>
+        <h3>Create your account</h3>
+
+        <div id="errorMsg"
+             class="error-msg">
+        </div>
+        <div id="successMsg"
+             class="success-msg">
+        </div>
+
+        <input type="text"
+               id="username"
+               placeholder="Username"
+               class="input-field">
+
+        <input type="email"
+               id="email"
+               placeholder="Email address"
+               class="input-field">
+
+        <input type="password"
+               id="password"
+               placeholder="Password"
+               class="input-field">
+
+        <button onclick="register()"
+                class="btn-primary">
+            Create Account
+        </button>
+
+        <p class="auth-link">
+            Already have an account?
+            <a href="login.html">
+                Login here
+            </a>
+        </p>
+    </div>
+</div>
+
+<script>
+    const API = "http://localhost:8080/api";
+
+    async function register() {
+        const username = document
+              .getElementById("username")
+              .value.trim();
+        const email = document
+              .getElementById("email")
+              .value.trim();
+        const password = document
+              .getElementById("password")
+              .value.trim();
+
+        // Validation
+        if(!username || !email || !password) {
+            showError(
+                "Please fill all fields!");
+            return;
+        }
+
+        if(password.length < 6) {
+            showError(
+                "Password must be "
+                + "at least 6 characters!");
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                API + "/auth/register", {
+                method: "POST",
+                headers: {
+                    "Content-Type":
+                        "application/json"
+                },
+                body: JSON.stringify({
+                    username: username,
+                    email: email,
+                    password: password
+                })
+            });
+
+            const message =
+                  await response.text();
+
+            if(response.ok) {
+                showSuccess(
+                    "Registration successful!"
+                    + " Redirecting to login...");
+                setTimeout(() => {
+                    window.location.href =
+                        "login.html";
+                }, 2000);
+            } else {
+                showError(message);
+            }
+        } catch(error) {
+            showError("Server error! Try again!");
+        }
+    }
+
+    function showError(message) {
+        document.getElementById(
+            "errorMsg").innerText = message;
+        document.getElementById(
+            "errorMsg").style.display = "block";
+        document.getElementById(
+            "successMsg").style.display = "none";
+    }
+
+    function showSuccess(message) {
+        document.getElementById(
+            "successMsg").innerText = message;
+        document.getElementById(
+            "successMsg").style.display = "block";
+        document.getElementById(
+            "errorMsg").style.display = "none";
+    }
+</script>
+
+</body>
+</html>

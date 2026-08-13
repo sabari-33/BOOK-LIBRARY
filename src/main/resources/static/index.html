@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0">
+    <title>Online Book Library</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <div class="nav-brand">
+        📚 Book Library
+    </div>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="post-writing.html">
+            My Writings
+        </a>
+        <span id="welcomeUser"></span>
+        <button onclick="logout()"
+                id="logoutBtn"
+                class="btn-logout">
+            Logout
+        </button>
+        <a href="login.html"
+           id="loginLink">
+            Login
+        </a>
+    </div>
+</nav>
+
+<!-- HERO SECTION -->
+<div class="hero">
+    <h1>Welcome to Book Library</h1>
+    <p>Read books, share your writings
+        and connect with readers!</p>
+    <a href="register.html"
+       class="btn-primary"
+       id="joinBtn">
+        Join Now
+    </a>
+</div>
+
+<!-- SEARCH BAR -->
+<div class="search-container">
+    <input type="text"
+           id="searchInput"
+           placeholder="Search books..."
+           onkeyup="searchBooks()">
+</div>
+
+<!-- BOOKS SECTION -->
+<div class="container">
+    <h2>📖 Available Books</h2>
+    <div id="bookList"
+         class="book-grid">
+        <!-- Books load here -->
+    </div>
+</div>
+
+<script>
+    const API = "http://localhost:8080/api";
+
+    // Check if user is logged in
+    window.onload = function() {
+        const token = localStorage
+                      .getItem("token");
+        const username = localStorage
+                         .getItem("username");
+        const role = localStorage
+                     .getItem("role");
+
+        if(token) {
+            document.getElementById(
+                "welcomeUser").innerText =
+                "Hi, " + username;
+            document.getElementById(
+                "logoutBtn").style
+                .display = "inline-block";
+            document.getElementById(
+                "loginLink").style
+                .display = "none";
+            document.getElementById(
+                "joinBtn").style
+                .display = "none";
+
+            // Show admin link if admin
+            if(role === "ADMIN") {
+                document.getElementById(
+                    "welcomeUser").innerHTML +=
+                    ' | <a href="admin-dashboard.html"'
+                    + ' class="admin-link">'
+                    + 'Admin Panel</a>';
+            }
+        } else {
+            document.getElementById(
+                "logoutBtn").style
+                .display = "none";
+        }
+        loadBooks();
+    }
+
+    // Load all books from API
+    async function loadBooks() {
+        try {
+            const token = localStorage
+                          .getItem("token");
+            const response = await fetch(
+                API + "/books", {
+                headers: {
+                    "Authorization":
+                        "Bearer " + token
+                }
+            });
+
+            if(response.ok) {
+                const books =
+                      await response.json();
+                displayBooks(books);
+            }
+        } catch(error) {
+            console.log("Error:", error);
+        }
+    }
+
+    // Display books on page
+    function displayBooks(books) {
+        const bookList =
+              document.getElementById(
+                  "bookList");
+
+        if(books.length === 0) {
+            bookList.innerHTML =
+                '<p class="no-books">'
+                + 'No books available yet!'
+                + '</p>';
+            return;
+        }
+
+        bookList.innerHTML = "";
+        books.forEach(book => {
+            bookList.innerHTML += `
+                <div class="book-card">
+                    <div class="book-icon">
+                        📖
+                    </div>
+                    <h3>${book.title}</h3>
+                    <p class="author">
+                        By ${book.author}
+                    </p>
+                    <p class="description">
+                        ${book.description
+                          || "No description"}
+                    </p>
+                    <button
+                        onclick="readBook(
+                            ${book.bookId})"
+                        class="btn-read">
+                        Read Book
+                    </button>
+                </div>
+            `;
+        });
+    }
+
+    // Search books
+    async function searchBooks() {
+        const keyword = document
+              .getElementById("searchInput")
+              .value;
+
+        if(keyword.length < 2) {
+            loadBooks();
+            return;
+        }
+
+        const token = localStorage
+                      .getItem("token");
+        const response = await fetch(
+            API + "/books/search?keyword="
+            + keyword, {
+            headers: {
+                "Authorization":
+                    "Bearer " + token
+            }
+        });
+
+        if(response.ok) {
+            const books =
+                  await response.json();
+            displayBooks(books);
+        }
+    }
+
+    // Go to book detail page
+    function readBook(bookId) {
+        const token = localStorage
+                      .getItem("token");
+        if(!token) {
+            alert("Please login to read books!");
+            window.location.href = "login.html";
+            return;
+        }
+        window.location.href =
+            "book-detail.html?id=" + bookId;
+    }
+
+    // Logout
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+</script>
+
+</body>
+</html>

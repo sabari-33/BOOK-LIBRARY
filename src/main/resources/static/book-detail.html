@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Read Book - Book Library</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-brand">
+        📚 Book Library
+    </div>
+    <div class="nav-links">
+        <a href="index.html">← Back</a>
+        <button onclick="logout()"
+                class="btn-logout">
+            Logout
+        </button>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- BOOK CONTENT -->
+    <div class="book-detail-card">
+        <h1 id="bookTitle"></h1>
+        <p id="bookAuthor"
+           class="author"></p>
+        <p id="bookDescription"
+           class="description"></p>
+        <hr>
+        <div id="bookContent"
+             class="book-content">
+        </div>
+    </div>
+
+    <!-- COMMENTS SECTION -->
+    <div class="comments-section">
+        <h2>💬 Comments</h2>
+
+        <!-- Add Comment -->
+        <div class="add-comment">
+            <textarea
+                    id="commentInput"
+                    placeholder="Write your comment..."
+                    rows="3"
+                    class="input-field">
+            </textarea>
+            <button onclick="postComment()"
+                    class="btn-primary">
+                Post Comment
+            </button>
+        </div>
+
+        <!-- Comments List -->
+        <div id="commentsList"></div>
+    </div>
+
+</div>
+
+<script>
+    const API = "http://localhost:8080/api";
+
+    // Get book ID from URL
+    const urlParams =
+          new URLSearchParams(
+              window.location.search);
+    const bookId = urlParams.get("id");
+
+    window.onload = function() {
+        if(!localStorage.getItem("token")) {
+            window.location.href = "login.html";
+            return;
+        }
+        loadBook();
+        loadComments();
+    }
+
+    // Load book details
+    async function loadBook() {
+        const token = localStorage
+                      .getItem("token");
+        const response = await fetch(
+            API + "/books/" + bookId, {
+            headers: {
+                "Authorization":
+                    "Bearer " + token
+            }
+        });
+
+        if(response.ok) {
+            const book =
+                  await response.json();
+            document.getElementById(
+                "bookTitle").innerText =
+                book.title;
+            document.getElementById(
+                "bookAuthor").innerText =
+                "By " + book.author;
+            document.getElementById(
+                "bookDescription").innerText =
+                book.description || "";
+            document.getElementById(
+                "bookContent").innerText =
+                book.content;
+        }
+    }
+
+    // Load comments
+    async function loadComments() {
+        const token = localStorage
+                      .getItem("token");
+        const response = await fetch(
+            API + "/comments/book/" + bookId,{
+            headers: {
+                "Authorization":
+                    "Bearer " + token
+            }
+        });
+
+        if(response.ok) {
+            const comments =
+                  await response.json();
+            const list =
+                  document.getElementById(
+                      "commentsList");
+
+            if(comments.length === 0) {
+                list.innerHTML =
+                    '<p>No comments yet. '
+                    + 'Be the first!</p>';
+                return;
+            }
+
+            list.innerHTML = "";
+            comments.forEach(comment => {
+                list.innerHTML += `
+                    <div class="comment-card">
+                        <strong>
+                            ${comment.user
+                              .username}
+                        </strong>
+                        <p>
+                            ${comment
+                              .commentText}
+                        </p>
+                    </div>
+                `;
+            });
+        }
+    }
+
+    // Post comment
+    async function postComment() {
+        const text = document
+              .getElementById("commentInput")
+              .value.trim();
+
+        if(!text) {
+            alert("Write a comment first!");
+            return;
+        }
+
+        // Get userId from token
+        const token = localStorage
+                      .getItem("token");
+
+        // Get user info
+        const userResponse = await fetch(
+            API + "/books", {
+            headers: {
+                "Authorization":
+                    "Bearer " + token
+            }
+        });
+
+        // We need userId - store it on login
+        const userId = localStorage
+                       .getItem("userId");
+
+        const response = await fetch(
+            API + "/comments", {
+            method: "POST",
+            headers: {
+                "Content-Type":
+                    "application/json",
+                "Authorization":
+                    "Bearer " + token
+            },
+            body: JSON.stringify({
+                bookId: parseInt(bookId),
+                userId: parseInt(userId),
+                commentText: text
+            })
+        });
+
+        if(response.ok) {
+            document.getElementById(
+                "commentInput").value = "";
+            loadComments();
+        }
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+</script>
+
+</body>
+</html>
